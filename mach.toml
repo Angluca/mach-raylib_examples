@@ -1,47 +1,62 @@
 [project]
 id = "examples"
 version = "0.1.0"
+mach = "^7"
 src = "src"
-out = "out"
-mach = "^6"
+work = "out/{target.name}"
 
 [target.linux-x86_64]
-isa = "x86_64"
-os  = "linux"
-abi = "sysv64"
+arch = "x86_64"
+sys  = "linux"
+abi  = "sysv64"
 
-[target.windows-x86_64]
-isa = "x86_64"
-os  = "windows"
-abi = "win64"
+[target.linux-aarch64]
+arch = "aarch64"
+sys  = "linux"
+abi  = "aapcs64"
+
+[target.linux-riscv64]
+arch = "riscv64"
+sys  = "linux"
+abi  = "lp64d"
 
 [target.darwin-x86_64]
-isa = "x86_64"
-os  = "darwin"
-abi = "sysv64"
+arch = "x86_64"
+sys  = "darwin"
+env  = "macos"
+abi  = "sysv64"
+
+[target.darwin-aarch64]
+arch = "aarch64"
+sys  = "darwin"
+env  = "macos"
+abi  = "darwinpcs"
+
+[target.windows-x86_64]
+arch = "x86_64"
+sys  = "windows"
+env  = "msvc"
+abi  = "win64"
 
 [profile.debug]
 default = true
-opt = 0
+optimize = false
 debug = true
 simd = "scalarize"
-vectorize = true
-float_reassoc = false
 
 [profile.release]
-opt = 2
+optimize = true
 debug = false
 simd = "scalarize"
-vectorize = true
-float_reassoc = false
 
 [link.raygui]
 source = "system"
+kind = "static"
 #name = "libs/libraygui.a"
 name = "raygui"
-os = ["linux", "windows", "darwin"]
-isa = "*"
-abi = "*"
+sys  = ["linux", "windows", "darwin"]
+arch = ["*"]
+abi  = ["*"]
 export = true
 
 [dep.raylib]
@@ -55,183 +70,153 @@ ref = "branch/main"
 default = true
 kind = "bin"
 entry = "core/core_basic_window.mach"
-out = "bin/core/core_basic_window"
+out = "{project.work}/bin/core/core_basic_window{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_basic_screen_manager]
 kind = "bin"
 entry = "core/core_basic_screen_manager.mach"
-out = "bin/core/core_basic_screen_manager"
+out = "{project.work}/bin/core/core_basic_screen_manager{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_input_keys]
 kind = "bin"
 entry = "core/core_input_keys.mach"
-out = "bin/core/core_input_keys"
+out = "{project.work}/bin/core/core_input_keys{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_input_mouse]
 kind = "bin"
 entry = "core/core_input_mouse.mach"
-out = "bin/core/core_input_mouse"
+out = "{project.work}/bin/core/core_input_mouse{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_scissor_test]
 kind = "bin"
 entry = "core/core_scissor_test.mach"
-out = "bin/core/core_scissor_test"
+out = "{project.work}/bin/core/core_scissor_test{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_2d_camera_mouse_zoom]
 kind = "bin"
 entry = "core/core_2d_camera_mouse_zoom.mach"
-out = "bin/core/core_2d_camera_mouse_zoom"
+out = "{project.work}/bin/core/core_2d_camera_mouse_zoom{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_2d_camera_split_screen]
 kind = "bin"
 entry = "core/core_2d_camera_split_screen.mach"
-out = "bin/core/core_2d_camera_split_screen"
+out = "{project.work}/bin/core/core_2d_camera_split_screen{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_2d_camera]
 kind = "bin"
 entry = "core/core_2d_camera.mach"
-out = "bin/core/core_2d_camera"
+out = "{project.work}/bin/core/core_2d_camera{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_3d_camera_first_person]
 kind = "bin"
 entry = "core/core_3d_camera_first_person.mach"
-out = "bin/core/core_3d_camera_first_person"
+out = "{project.work}/bin/core/core_3d_camera_first_person{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_3d_picking]
 kind = "bin"
 entry = "core/core_3d_picking.mach"
-out = "bin/core/core_3d_picking"
+out = "{project.work}/bin/core/core_3d_picking{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_monitor_detector]
 kind = "bin"
 entry = "core/core_monitor_detector.mach"
-out = "bin/core/core_monitor_detector"
+out = "{project.work}/bin/core/core_monitor_detector{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_render_texture]
 kind = "bin"
 entry = "core/core_render_texture.mach"
-out = "bin/core/core_render_texture"
+out = "{project.work}/bin/core/core_render_texture{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_2d_camera_platformer]
 kind = "bin"
 entry = "core/core_2d_camera_platformer.mach"
-out = "bin/core/core_2d_camera_platformer"
+out = "{project.work}/bin/core/core_2d_camera_platformer{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_3d_camera_fps]
 kind = "bin"
 entry = "core/core_3d_camera_fps.mach"
-out = "bin/core/core_3d_camera_fps"
+out = "{project.work}/bin/core/core_3d_camera_fps{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_3d_camera_free]
 kind = "bin"
 entry = "core/core_3d_camera_free.mach"
-out = "bin/core/core_3d_camera_free"
+out = "{project.work}/bin/core/core_3d_camera_free{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_3d_camera_split_screen]
 kind = "bin"
 entry = "core/core_3d_camera_split_screen.mach"
-out = "bin/core/core_3d_camera_split_screen"
+out = "{project.work}/bin/core/core_3d_camera_split_screen{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_3d_camera_mode]
 kind = "bin"
 entry = "core/core_3d_camera_mode.mach"
-out = "bin/core/core_3d_camera_mode"
+out = "{project.work}/bin/core/core_3d_camera_mode{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_smooth_pixelperfect]
 kind = "bin"
 entry = "core/core_smooth_pixelperfect.mach"
-out = "bin/core/core_smooth_pixelperfect"
+out = "{project.work}/bin/core/core_smooth_pixelperfect{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_input_gamepad]
 kind = "bin"
 entry = "core/core_input_gamepad.mach"
-out = "bin/core/core_input_gamepad"
+out = "{project.work}/bin/core/core_input_gamepad{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
 
 [artifact.core_clipboard_text]
 kind = "bin"
 entry = "core/core_clipboard_text.mach"
-out = "bin/core/core_clipboard_text"
+out = "{project.work}/bin/core/core_clipboard_text{artifact.suffix}"
 targets = ["*"]
 link = ["raygui"]
-need = []
 
 [artifact.core_compute_hash]
 kind = "bin"
 entry = "core/core_compute_hash.mach"
-out = "bin/core/core_compute_hash"
+out = "{project.work}/bin/core/core_compute_hash{artifact.suffix}"
 targets = ["*"]
 link = ["raygui"]
-need = []
 
-# -- shaders -------------------
+# -- shapes --------------------
 [artifact.shapes_basic_shapes]
 kind = "bin"
 entry = "shapes/shapes_basic_shapes.mach"
-out = "bin/shapes/shapes_basic_shapes"
+out = "{project.work}/bin/shapes/shapes_basic_shapes{artifact.suffix}"
 targets = ["*"]
-link = []
-need = []
+
+[artifact.shapes_bouncing_ball]
+kind = "bin"
+entry = "shapes/shapes_bouncing_ball.mach"
+out = "{project.work}/bin/shapes/shapes_bouncing_ball{artifact.suffix}"
+targets = ["*"]
+
+[artifact.shapes_bullet_hell]
+kind = "bin"
+entry = "shapes/shapes_bullet_hell.mach"
+out = "{project.work}/bin/shapes/shapes_bullet_hell{artifact.suffix}"
+targets = ["*"]
 
 # -- textures ------------------
 # -- text ----------------------
-# -- shapes --------------------
+# -- shaders -------------------
 # -- models --------------------
 # -- other ---------------------
 # -- audio ---------------------

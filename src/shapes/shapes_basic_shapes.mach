@@ -58,14 +58,12 @@ fun main(argc: i64, argv: **u8) i64 {
             # note: we draw all lines based shapes together to optimize internal drawing,
             # this way, all lines are rendered in a single draw pass
             ra.draw_line(18, 42, screen_width - 18, 42, ra.BLACK);
-
             ra.logo(screen_width - 160, screen_height - 80, 1.0);
         ra.end_drawing();
     }
 
     # de-initialization
     ra.close_window(); # close window and opengl context
-
     ret 0;
 }
 

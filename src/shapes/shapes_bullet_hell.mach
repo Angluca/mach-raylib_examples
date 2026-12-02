@@ -1,0 +1,214 @@
+use std.runtime;
+use std.types.bool.bool;
+use std.types.bool.true;
+use std.types.bool.false;
+use raylib.ra;
+
+# max bullets to be processed
+val MAX_BULLETS: i32 = 500000;
+
+# bullet structure definition
+rec Bullet {
+    position: ra.Vector2;       # bullet position on screen
+    acceleration: ra.Vector2;   # amount of pixels to be incremented to position every frame
+    disabled: u1;               # skip processing and draw case out of screen
+    color: ra.Color;            # bullet color
+}
+
+# entrypoint of the bullet hell example
+#[symbol("main")]
+fun main(argc: i64, argv: **u8) i64 {
+    # initialization
+    val screen_width: i32 = 800;
+    val screen_height: i32 = 450;
+
+    ra.init_window(screen_width, screen_height, "raylib [shapes] example - bullet hell");
+
+    # bullets definition
+    val bullets: *Bullet = ra.mem_alloc($size_of(Bullet) * MAX_BULLETS::u32)::*Bullet; # bullets array
+    var bullet_count: i32 = 0;
+    var bullet_disabled_count: i32 = 0; # used to calculate how many bullets are on screen
+    var bullet_radius: i32 = 10;
+    var bullet_speed: f32 = 3.0;
+    var bullet_rows: i32 = 6;
+    val bullet_color: [2]ra.Color = [2]ra.Color{ ra.RED, ra.BLUE };
+
+    # spawner variables
+    var base_direction: f32 = 0.0;
+    var angle_increment: i32 = 5; # after spawn all bullet rows, increment this value on the base_direction for the next frame
+    var spawn_cooldown: f32 = 2.0;
+    var spawn_cooldown_timer: f32 = spawn_cooldown;
+
+    # magic circle
+    var magic_circle_rotation: f32 = 0.0;
+
+    # used on performance drawing
+    val rt_bullet: ra.RenderTexture = ra.load_render_texture(24, 24);
+
+    # draw circle to bullet texture, then draw bullet using draw_texture()
+    # note: this is done to improve the performance, since draw_circle() is very slow
+    ra.begin_texture_mode(rt_bullet);
+        ra.clear_background(ra.BLANK); # fix: clear render texture to fully transparent, gpu memory is uninitialized otherwise
+        ra.draw_circle(12, 12, bullet_radius::f32, ra.WHITE);
+        ra.draw_circle_lines(12, 12, bullet_radius::f32, ra.BLACK);
+    ra.end_texture_mode();
+
+    var draw_in_performance_mode: bool = true; # switch between draw_circle() and draw_texture()
+
+    ra.set_target_fps(60);
+
+    # main game loop
+    for (!ra.window_should_close()) { # detect window close button or esc key
+        # update
+                # reset the bullet index
+        # new bullets will replace the old ones that are already disabled due to out-of-screen
+        if (bullet_count >= MAX_BULLETS) {
+            bullet_count = 0;
+            bullet_disabled_count = 0;
+        }
+
+        spawn_cooldown_timer = spawn_cooldown_timer - 1.0;
+        if (spawn_cooldown_timer < 0.0) {
+            spawn_cooldown_timer = spawn_cooldown;
+
+            # spawn bullets
+            val degrees_per_row: f32 = 360.0 / bullet_rows::f32;
+            var row: i32 = 0;
+            for (row < bullet_rows) {
+                if (bullet_count < MAX_BULLETS) {
+                    bullets[bullet_count::u64].position = ra.Vector2{ x: screen_width::f32 / 2.0, y: screen_height::f32 / 2.0 };
+                    bullets[bullet_count::u64].disabled = false;
+                    bullets[bullet_count::u64].color = bullet_color[row % 2];
+
+                    val bullet_direction: f32 = base_direction + (degrees_per_row * row::f32);
+
+                    # bullet speed * bullet direction, this will determine how much pixels will be incremented/decremented
+                    # from the bullet position every frame. since the bullets don't change their direction and speed,
+                    # only need to calculate it at the spawning time
+                    # 0 degrees = right, 90 degrees = down, 180 degrees = left and 270 degrees = up, basically clockwise
+                    # case you want it to be anti-clockwise, add "* -1" at the y acceleration
+                    bullets[bullet_count::u64].acceleration = ra.Vector2{
+                        x: bullet_speed * ra.cosf(bullet_direction * ra.DEG2RAD),
+                        y: bullet_speed * ra.sinf(bullet_direction * ra.DEG2RAD)
+                    };
+
+                    bullet_count = bullet_count + 1;
+                }
+                row = row + 1;
+            }
+
+            base_direction = base_direction + angle_increment::f32;
+        }
+
+        # update bullets position based on its acceleration
+        var i: i32 = 0;
+        for (i < bullet_count) {
+            # only update bullet if inside the screen
+            if (!bullets[i::u64].disabled) {
+                bullets[i::u64].position.x = bullets[i::u64].position.x + bullets[i::u64].acceleration.x;
+                bullets[i::u64].position.y = bullets[i::u64].position.y + bullets[i::u64].acceleration.y;
+
+                # disable bullet if out of screen
+                if ((bullets[i::u64].position.x < (bullet_radius * -2)::f32) ||
+                    (bullets[i::u64].position.x > screen_width::f32 + (bullet_radius * 2)::f32) ||
+                    (bullets[i::u64].position.y < (bullet_radius * -2)::f32) ||
+                    (bullets[i::u64].position.y > screen_height::f32 + (bullet_radius * 2)::f32)) {
+                    bullets[i::u64].disabled = true;
+                    bullet_disabled_count = bullet_disabled_count + 1;
+                }
+            }
+            i = i + 1;
+        }
+
+        # input logic
+        if ((ra.is_key_pressed(ra.KEY_RIGHT) || ra.is_key_pressed(ra.KEY_D)) && (bullet_rows < 359)) { bullet_rows = bullet_rows + 1; }
+        if ((ra.is_key_pressed(ra.KEY_LEFT) || ra.is_key_pressed(ra.KEY_A)) && (bullet_rows > 1)) { bullet_rows = bullet_rows - 1; }
+        if (ra.is_key_pressed(ra.KEY_UP) || ra.is_key_pressed(ra.KEY_W)) { bullet_speed = bullet_speed + 0.25; }
+        if ((ra.is_key_pressed(ra.KEY_DOWN) || ra.is_key_pressed(ra.KEY_S)) && (bullet_speed > 0.50)) { bullet_speed = bullet_speed - 0.25; }
+        if (ra.is_key_pressed(ra.KEY_Z) && (spawn_cooldown > 1.0)) { spawn_cooldown = spawn_cooldown - 1.0; }
+        if (ra.is_key_pressed(ra.KEY_X)) { spawn_cooldown = spawn_cooldown + 1.0; }
+        if (ra.is_key_pressed(ra.KEY_ENTER)) { draw_in_performance_mode = !draw_in_performance_mode; }
+
+        if (ra.is_key_down(ra.KEY_SPACE)) {
+            angle_increment = (angle_increment + 1) % 360;
+        }
+
+        if (ra.is_key_pressed(ra.KEY_C)) {
+            bullet_count = 0;
+            bullet_disabled_count = 0;
+        }
+
+        # draw
+        ra.begin_drawing();
+            ra.clear_background(ra.RAYWHITE);
+
+            # draw magic circle
+            magic_circle_rotation = magic_circle_rotation + 1.0;
+            ra.draw_rectangle_pro(
+                ra.Rectangle{ x: screen_width::f32 / 2.0, y: screen_height::f32 / 2.0, width: 120.0, height: 120.0 },
+                ra.Vector2{ x: 60.0, y: 60.0 }, magic_circle_rotation, ra.PURPLE
+            );
+            ra.draw_rectangle_pro(
+                ra.Rectangle{ x: screen_width::f32 / 2.0, y: screen_height::f32 / 2.0, width: 120.0, height: 120.0 },
+                ra.Vector2{ x: 60.0, y: 60.0 }, magic_circle_rotation + 45.0, ra.PURPLE
+            );
+            ra.draw_circle_lines(screen_width / 2, screen_height / 2, 70::f32, ra.BLACK);
+            ra.draw_circle_lines(screen_width / 2, screen_height / 2, 50::f32, ra.BLACK);
+            ra.draw_circle_lines(screen_width / 2, screen_height / 2, 30::f32, ra.BLACK);
+
+            # draw bullets
+            if (draw_in_performance_mode) {
+                # draw bullets using pre-rendered texture containing circle
+                i = 0;
+                for (i < bullet_count) {
+                    # do not draw disabled bullets (out of screen)
+                    if (!bullets[i::u64].disabled) {
+                        ra.draw_texture(rt_bullet.texture,
+                            (bullets[i::u64].position.x - rt_bullet.texture.width::f32 * 0.5)::i32,
+                            (bullets[i::u64].position.y - rt_bullet.texture.height::f32 * 0.5)::i32,
+                            bullets[i::u64].color);
+                    }
+                    i = i + 1;
+                }
+            } or {
+                # draw bullets using draw_circle(), less performant
+                i = 0;
+                for (i < bullet_count) {
+                    # do not draw disabled bullets (out of screen)
+                    if (!bullets[i::u64].disabled) {
+                        ra.draw_circle_v(bullets[i::u64].position, bullet_radius::f32, bullets[i::u64].color);
+                        ra.draw_circle_lines_v(bullets[i::u64].position, bullet_radius::f32, ra.BLACK);
+                    }
+                    i = i + 1;
+                }
+            }
+
+            # draw ui
+            ra.draw_rectangle(10, 10, 280, 150, ra.Color{ r: 0, g: 0, b: 0, a: 200 });
+            ra.draw_text("Controls:", 20, 20, 10, ra.LIGHTGRAY);
+            ra.draw_text("- Right/Left or A/D: Change rows number", 40, 40, 10, ra.LIGHTGRAY);
+            ra.draw_text("- Up/Down or W/S: Change bullet speed", 40, 60, 10, ra.LIGHTGRAY);
+            ra.draw_text("- Z or X: Change spawn cooldown", 40, 80, 10, ra.LIGHTGRAY);
+            ra.draw_text("- Space (Hold): Change the angle increment", 40, 100, 10, ra.LIGHTGRAY);
+            ra.draw_text("- Enter: Switch draw method (Performance)", 40, 120, 10, ra.LIGHTGRAY);
+            ra.draw_text("- C: Clear bullets", 40, 140, 10, ra.LIGHTGRAY);
+
+            ra.draw_rectangle(610, 10, 170, 30, ra.Color{ r: 0, g: 0, b: 0, a: 200 });
+            if (draw_in_performance_mode) { ra.draw_text("Draw method: DrawTexture(*)", 620, 20, 10, ra.GREEN); }
+            or { ra.draw_text("Draw method: DrawCircle(*)", 620, 20, 10, ra.RED); }
+
+            ra.draw_rectangle(135, 410, 530, 30, ra.Color{ r: 0, g: 0, b: 0, a: 200 });
+            ra.draw_text(ra.text_format("[ FPS: %d, Bullets: %d, Rows: %d, Bullet speed: %.2f, Angle increment per frame: %d, Cooldown: %.0f ]",
+                ra.get_fps(), bullet_count - bullet_disabled_count, bullet_rows, bullet_speed::f64, angle_increment, spawn_cooldown::f64),
+                155, 420, 10, ra.GREEN);
+            ra.logo(screen_width - 160, screen_height - 80, 1.0);
+        ra.end_drawing();
+    }
+    # de-initialization
+    ra.unload_render_texture(rt_bullet); # unload bullet texture
+
+    ra.mem_free(bullets::ptr);           # free bullets array data
+    ra.close_window();                   # close window and opengl context
+    ret 0;
+}
+
