@@ -1,7 +1,7 @@
 [project]
 id = "examples"
 version = "0.1.0"
-mach = "^7"
+mach = "^8"
 src = "src"
 work = "out/{target.name}"
 
@@ -63,6 +63,13 @@ export = true
 #path = "dep/raylib"
 git = "https://github.com/angluca/mach-raylib"
 ref = "branch/main"
+pin = "937138c09defe8445b2f10d961007603f0d0fa7a"
+
+[dep.std]
+git = "https://github.com/briar-systems/mach-std"
+#ref = "branch/main"
+version = "^10.14.0"
+pin = "de21d1096fd90214431f9abf9fa52e4dc485855d"
 
 # == examples ====================
 # -- core ----------------------
